@@ -1,4 +1,6 @@
-from django.contrib import admin
+import logging
+
+from django.contrib import admin, messages
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render, redirect
@@ -8,6 +10,8 @@ from .common import save_csv_products
 from .models import Product, Order, ProductImage
 from .admin_mixins import ExportAsCSVMixin
 from .forms import CSVImportForm
+
+logger = logging.getLogger(__name__)
 
 
 class OrderInline(admin.TabularInline):
@@ -82,10 +86,15 @@ class ProductAdmin(admin.ModelAdmin, ExportAsCSVMixin):
             }
             return render(request, "admin/csv_form.html", context, status=400)
 
-        save_csv_products(
-            file=form.files["csv_file"].file,
-            encoding=request.encoding,
-        )
+        try:
+            save_csv_products(
+                file=form.files["csv_file"].file,
+                encoding=request.encoding,
+            )
+        except Exception as exc:
+            logger.exception("CSV import failed in admin")
+            self.message_user(request, f"CSV import failed: {exc}", level=messages.ERROR)
+            return redirect(".")
         self.message_user(request, "Data from CSV was imported")
         return redirect("..")
 

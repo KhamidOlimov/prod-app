@@ -1,3 +1,4 @@
+import logging
 from csv import DictWriter
 from timeit import default_timer
 
@@ -17,7 +18,10 @@ from rest_framework.response import Response
 from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.decorators import action
+from rest_framework import status
 from django_filters.rest_framework import DjangoFilterBackend
+
+logger = logging.getLogger(__name__)
 
 from .common import save_csv_products
 from .forms import ProductForm
@@ -82,10 +86,22 @@ class ProductViewSet(ModelViewSet):
         parser_classes=[MultiPartParser],
     )
     def upload_csv(self, request: Request):
-        products = save_csv_products(
-            request.FILES["file"].file,
-            encoding=request.encoding,
-        )
+        if "file" not in request.FILES:
+            return Response(
+                {"error": "No file provided. Include a 'file' field in the upload."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            products = save_csv_products(
+                request.FILES["file"].file,
+                encoding=request.encoding,
+            )
+        except Exception as exc:
+            logger.exception("Failed to import products from CSV")
+            return Response(
+                {"error": f"Failed to process CSV file: {exc}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         serializer = self.get_serializer(products, many=True)
         return Response(serializer.data)
 
