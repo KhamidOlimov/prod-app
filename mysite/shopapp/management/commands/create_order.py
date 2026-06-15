@@ -12,13 +12,19 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         self.stdout.write("Create order with products")
-        user = User.objects.get(username="john")
-        # products: Sequence[Product] = Product.objects.defer(
-        #     "description",
-        #     "price",
-        #     "created_at",
-        # ).all()
+        try:
+            user = User.objects.get(username="john")
+        except User.DoesNotExist:
+            self.stderr.write(
+                self.style.ERROR("User 'john' does not exist. Create the user first.")
+            )
+            return
         products: Sequence[Product] = Product.objects.only("id").all()
+        if not products.exists():
+            self.stderr.write(
+                self.style.ERROR("No products found. Create products first.")
+            )
+            return
         order, created = Order.objects.get_or_create(
             delivery_address="ul Ivanova, dom 22, kv 8",
             promocode="promo5",

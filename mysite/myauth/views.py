@@ -1,3 +1,4 @@
+import logging
 from random import random
 
 from django.contrib.auth.decorators import login_required, permission_required, user_passes_test
@@ -15,6 +16,8 @@ from django.utils.cache import get_cache_key
 
 from .models import Profile
 
+logger = logging.getLogger(__name__)
+
 
 class AboutMeView(TemplateView):
     template_name = "myauth/about-me.html"
@@ -27,7 +30,7 @@ class RegisterView(CreateView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        Profile.objects.create(user=self.object)
+        Profile.objects.get_or_create(user=self.object)
         username = form.cleaned_data.get("username")
         password = form.cleaned_data.get("password1")
         user = authenticate(
@@ -35,6 +38,12 @@ class RegisterView(CreateView):
             username=username,
             password=password,
         )
+        if user is None:
+            logger.error(
+                "Authentication failed for newly created user '%s'",
+                username,
+            )
+            return response
         login(request=self.request, user=user)
         return response
 
