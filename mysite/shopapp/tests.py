@@ -17,7 +17,18 @@ class AddTwoNumbersTestCase(TestCase):
 
 
 class ProductCreateViewTestCase(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.user = User.objects.create_user(username='product_creator', password='testpass123')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.user.delete()
+        super().tearDownClass()
+
     def setUp(self) -> None:
+        self.client.force_login(self.user)
         self.product_name = "".join(choices(ascii_letters, k=10))
         Product.objects.filter(name=self.product_name).delete()
 
@@ -119,6 +130,19 @@ class ProductsExportViewTestCase(TestCase):
     fixtures = [
         'products-fixture.json',
     ]
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.user = User.objects.create_user(username='export_user', password='testpass123')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.user.delete()
+        super().tearDownClass()
+
+    def setUp(self):
+        self.client.force_login(self.user)
 
     def test_get_products_view(self):
         response = self.client.get(reverse('shopapp:products-export'))

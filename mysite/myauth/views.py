@@ -1,6 +1,6 @@
 from random import random
 
-from django.contrib.auth.decorators import login_required, permission_required, user_passes_test
+from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.views import LogoutView
 from django.http import HttpRequest, HttpResponse
@@ -8,6 +8,7 @@ from django.contrib.auth import authenticate, login
 from django.urls import reverse_lazy
 from django.views import View
 from django.http.response import JsonResponse
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import TemplateView, CreateView
 from django.views.decorators.cache import cache_page
 from django.core.cache import cache
@@ -16,7 +17,7 @@ from django.utils.cache import get_cache_key
 from .models import Profile
 
 
-class AboutMeView(TemplateView):
+class AboutMeView(LoginRequiredMixin, TemplateView):
     template_name = "myauth/about-me.html"
 
 
@@ -49,14 +50,10 @@ class MyLogoutView(LogoutView):
 get_cookie_view_cache_key_prefix = "get-cookie-view-cache"
 
 
+@login_required
 def set_cookie_view(request: HttpRequest) -> HttpResponse:
     response = HttpResponse("Cookie set")
-    response.set_cookie("fizz", "buzz", max_age=3600)
-    cache_key = get_cache_key(request, key_prefix=get_cookie_view_cache_key_prefix, cache=cache)
-    print("key", cache_key)
-    val = cache.get(cache_key)
-    print("val", val)
-    # cache.delete(get_cookie_view_cache_key_prefix)
+    response.set_cookie("fizz", "buzz", max_age=3600, httponly=True, samesite="Lax")
     return response
 
 
