@@ -5,11 +5,16 @@ from django.db import models
 from django.db.models import Manager
 
 
+def _product_upload_path(pk, subdir: str, filename: str) -> str:
+    return f"products/product_{pk}/{subdir}/{filename}"
+
+
 def product_preview_directory_path(instance: "Product", filename: str) -> str:
-    return "products/product_{pk}/preview/{filename}".format(
-        pk=instance.pk,
-        filename=filename,
-    )
+    return _product_upload_path(instance.pk, "preview", filename)
+
+
+def product_images_directory_path(instance: "ProductImage", filename: str) -> str:
+    return _product_upload_path(instance.product.pk, "images", filename)
 
 
 class Product(models.Model):
@@ -30,17 +35,16 @@ class Product(models.Model):
     if TYPE_CHECKING:
         objects: Manager
 
-def product_images_directory_path(instance: "ProductImage", filename: str) -> str:
-    return "products/product_{pk}/images/{filename}".format(
-        pk=instance.product.pk,
-        filename=filename,
-    )
-
 
 class ProductImage(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
     image = models.ImageField(upload_to=product_images_directory_path)
     description = models.CharField(max_length=200, null=False, blank=True)
+
+
+class OrderQuerySet(models.QuerySet):
+    def with_details(self):
+        return self.select_related("user").prefetch_related("products")
 
 
 class Order(models.Model):
@@ -50,3 +54,5 @@ class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.PROTECT)
     products = models.ManyToManyField(Product, related_name="orders")
     receipt = models.FileField(null=True, upload_to='orders/receipts/')
+
+    objects = OrderQuerySet.as_manager()

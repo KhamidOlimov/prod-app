@@ -118,7 +118,7 @@ class OrderAdmin(admin.ModelAdmin):
     list_display = "delivery_address", "promocode", "created_at", "user_verbose"
 
     def get_queryset(self, request):
-        return Order.objects.select_related("user").prefetch_related("products")
+        return Order.objects.with_details()
 
     def user_verbose(self, obj: Order) -> str:
         return obj.user.first_name or obj.user.username

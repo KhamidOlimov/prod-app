@@ -8,7 +8,7 @@ class BlogSitemap(Sitemap):
     priority = 0.5
 
     def items(self):
-        return Article.objects.filter(published_at__isnull=False).order_by("-published_at")
+        return Article.objects.published()
 
     def lastmod(self, obj: Article):
         return obj.published_at
