@@ -23,6 +23,7 @@ from .common import save_csv_products
 from .forms import ProductForm
 from .models import Product, Order, ProductImage
 from .serializers import ProductSerializer
+from .utils import make_csv_response
 
 
 class ProductViewSet(ModelViewSet):
@@ -54,9 +55,7 @@ class ProductViewSet(ModelViewSet):
 
     @action(methods=["get"], detail=False)
     def download_csv(self, request: Request):
-        response = HttpResponse(content_type="text/csv")
-        filename = "products-export.csv"
-        response["Content-Disposition"] = f"attachment; filename={filename}"
+        response = make_csv_response("products-export.csv")
         queryset = self.filter_queryset(self.get_queryset())
         fields = [
             "name",
@@ -160,21 +159,12 @@ class ProductDeleteView(DeleteView):
 
 
 class OrdersListView(LoginRequiredMixin, ListView):
-    queryset = (
-        Order.objects
-        .select_related("user")
-        .prefetch_related("products")
-        .all()
-    )
+    queryset = Order.objects.with_details().all()
 
 
 class OrderDetailView(PermissionRequiredMixin, DetailView):
     permission_required = "shopapp.view_order"
-    queryset = (
-        Order.objects
-        .select_related("user")
-        .prefetch_related("products")
-    )
+    queryset = Order.objects.with_details()
 
 
 class ProductsDataExportView(View):
