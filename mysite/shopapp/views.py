@@ -49,7 +49,6 @@ class ProductViewSet(ModelViewSet):
 
     @method_decorator(cache_page(60 * 2))
     def list(self, *args, **kwargs):
-        print("list")
         return super().list(*args, **kwargs)
 
     @action(methods=["get"], detail=False)
@@ -119,13 +118,13 @@ class ProductsListView(ListView):
     queryset = Product.objects.filter(archived=False)
 
 
-class ProductCreateView(CreateView):
+class ProductCreateView(LoginRequiredMixin, CreateView):
     model = Product
     fields = "name", "price", "description", "discount", "preview"
     success_url = reverse_lazy("shopapp:products_list")
 
 
-class ProductUpdateView(UpdateView):
+class ProductUpdateView(LoginRequiredMixin, UpdateView):
     model = Product
     # fields = "name", "price", "description", "discount", "preview"
     template_name_suffix = "_update_form"
@@ -148,7 +147,7 @@ class ProductUpdateView(UpdateView):
         return response
 
 
-class ProductDeleteView(DeleteView):
+class ProductDeleteView(LoginRequiredMixin, DeleteView):
     model = Product
     success_url = reverse_lazy("shopapp:products_list")
 
@@ -177,7 +176,7 @@ class OrderDetailView(PermissionRequiredMixin, DetailView):
     )
 
 
-class ProductsDataExportView(View):
+class ProductsDataExportView(LoginRequiredMixin, View):
     def get(self, request: HttpRequest) -> JsonResponse:
         cache_key = "products_data_export"
         # Check if the data already exists in the cache
